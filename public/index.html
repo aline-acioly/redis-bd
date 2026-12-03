@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel ao vivo — Redis</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 40px; color: #1a1a1a; }
+  h1 { font-size: 28px; margin-bottom: 4px; }
+  p.sub { color: #666; margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
+  h2 { font-size: 20px; border-bottom: 2px solid #1a1a1a; padding-bottom: 6px; }
+  ol, ul { font-size: 20px; line-height: 1.7; padding-left: 24px; }
+  li.novo { animation: piscar 1.2s ease-out; }
+  @keyframes piscar { from { background: #ffe9a8; } to { background: transparent; } }
+  code { background: #f2f2f2; padding: 2px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <h1>Painel ao vivo</h1>
+  <p class="sub">Os pedidos chegam via Pub/Sub e o ranking vem de um Sorted Set.</p>
+  <div class="grid">
+    <section>
+      <h2>Pedidos (canal <code>pedidos</code>)</h2>
+      <ul id="pedidos"><li style="color:#888">Esperando pedidos…</li></ul>
+    </section>
+    <section>
+      <h2>Ranking do quiz (<code>ranking:quiz</code>)</h2>
+      <ol id="ranking"></ol>
+    </section>
+  </div>
+<script>
+  const lista = document.getElementById('pedidos');
+  let primeiro = true;
+  new EventSource('/pedidos/stream').onmessage = (e) => {
+    const p = JSON.parse(e.data);
+    if (primeiro) { lista.innerHTML = ''; primeiro = false; }
+    const li = document.createElement('li');
+    li.className = 'novo';
+    li.textContent = `#${p.id} ${p.item} para ${p.cliente} (${p.hora})`;
+    lista.prepend(li);
+  };
+
+  async function atualizarRanking() {
+    try {
+      const top = await (await fetch('/ranking')).json();
+      document.getElementById('ranking').innerHTML = top
+        .map((j) => `<li>${j.jogador} com ${j.pontos} pts</li>`).join('');
+    } catch (_) {}
+  }
+  atualizarRanking();
+  setInterval(atualizarRanking, 1000);
+</script>
+</body>
+</html>
