@@ -11,6 +11,8 @@ Projeto da parte prática do seminário. São quatro casos de uso reais, cada um
 
 Em `http://localhost:3000` fica um painel que mostra os pedidos e o ranking atualizando ao vivo.
 
+Os slides da apresentação estão em [slides/redis-na-pratica.pptx](slides/redis-na-pratica.pptx).
+
 ## Como rodar
 
 ```bash
