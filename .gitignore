@@ -3,3 +3,5 @@ dist/
 dump.rdb
 .env
 .DS_Store
+.claude/
+CLAUDE.md
