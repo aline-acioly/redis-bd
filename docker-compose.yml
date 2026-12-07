@@ -1,5 +1,20 @@
 services:
   redis:
     image: redis:8
+    # Tudo fica na RAM, mas com AOF cada escrita também vai para um log em disco
+    # (fsync a cada 1s), e o Redis reconstrói os dados ao reiniciar.
+    # maxmemory + allkeys-lru: quando a memória enche, ele remove as chaves menos usadas.
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --save 60 1000
+      --maxmemory 100mb
+      --maxmemory-policy allkeys-lru
     ports:
       - "6379:6379"
+    volumes:
+      - redis-dados:/data
+
+volumes:
+  redis-dados:

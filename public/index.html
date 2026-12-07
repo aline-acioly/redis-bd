@@ -7,48 +7,90 @@
   body { font-family: system-ui, sans-serif; margin: 40px; color: #1a1a1a; }
   h1 { font-size: 28px; margin-bottom: 4px; }
   p.sub { color: #666; margin-top: 0; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 32px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; margin-top: 32px; }
   h2 { font-size: 20px; border-bottom: 2px solid #1a1a1a; padding-bottom: 6px; }
   ol, ul { font-size: 20px; line-height: 1.7; padding-left: 24px; }
   li.novo { animation: piscar 1.2s ease-out; }
   @keyframes piscar { from { background: #ffe9a8; } to { background: transparent; } }
   code { background: #f2f2f2; padding: 2px 6px; border-radius: 4px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 18px; margin: 0; }
+  dt { color: #666; }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .vazio { color: #888; }
+  .off { color: #b42318; }
+  @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
   <h1>Painel ao vivo</h1>
-  <p class="sub">Os pedidos chegam via Pub/Sub e o ranking vem de um Sorted Set.</p>
+  <p class="sub">Os pedidos chegam via Pub/Sub, o ranking vem de um Sorted Set e o último quadro lê o <code>INFO</code> do Redis.</p>
   <div class="grid">
     <section>
       <h2>Pedidos (canal <code>pedidos</code>)</h2>
-      <ul id="pedidos"><li style="color:#888">Esperando pedidos…</li></ul>
+      <ul id="pedidos"><li class="vazio">Esperando pedidos…</li></ul>
     </section>
     <section>
       <h2>Ranking do quiz (<code>ranking:quiz</code>)</h2>
       <ol id="ranking"></ol>
     </section>
+    <section>
+      <h2>Redis por dentro</h2>
+      <dl id="status"><dt>status</dt><dd class="vazio">carregando…</dd></dl>
+    </section>
   </div>
 <script>
+  // Todo texto vindo da API entra com textContent, nunca com innerHTML,
+  // para que um nome como <img onerror=...> não vire código no navegador.
+  function item(tag, texto, classe) {
+    const el = document.createElement(tag);
+    el.textContent = texto;
+    if (classe) el.className = classe;
+    return el;
+  }
+
   const lista = document.getElementById('pedidos');
   let primeiro = true;
   new EventSource('/pedidos/stream').onmessage = (e) => {
     const p = JSON.parse(e.data);
-    if (primeiro) { lista.innerHTML = ''; primeiro = false; }
-    const li = document.createElement('li');
-    li.className = 'novo';
-    li.textContent = `#${p.id} ${p.item} para ${p.cliente} (${p.hora})`;
-    lista.prepend(li);
+    if (primeiro) { lista.replaceChildren(); primeiro = false; }
+    lista.prepend(item('li', `#${p.id} ${p.item} para ${p.cliente} (${p.hora})`, 'novo'));
   };
 
   async function atualizarRanking() {
     try {
       const top = await (await fetch('/ranking')).json();
-      document.getElementById('ranking').innerHTML = top
-        .map((j) => `<li>${j.jogador} com ${j.pontos} pts</li>`).join('');
+      document.getElementById('ranking').replaceChildren(
+        ...top.map((j) => item('li', `${j.jogador} com ${j.pontos} pts`)));
     } catch (_) {}
   }
+
+  async function atualizarStatus() {
+    const dl = document.getElementById('status');
+    try {
+      const s = await (await fetch('/status')).json();
+      const linhas = [
+        ['chaves', s.chaves],
+        ['memória usada', s.memoria.usada],
+        ['limite', s.memoria.limite],
+        ['quando enche', s.memoria.politica],
+        ['removidas (LRU)', s.memoria.chavesRemovidasPorFaltaDeMemoria],
+        ['expiradas (TTL)', s.memoria.chavesExpiradasPorTTL],
+        ['AOF', s.persistencia.aof],
+        ['último snapshot', s.persistencia.ultimoSnapshotRdb ?? '—'],
+        ['comandos/s', s.desempenho.comandosPorSegundo],
+        ['acerto do cache', s.desempenho.taxaDeAcertoDoCache],
+      ];
+      dl.replaceChildren(...linhas.flatMap(([k, v]) =>
+        [item('dt', k), item('dd', String(v), v === 'desligado' ? 'off' : '')]));
+    } catch (_) {
+      dl.replaceChildren(item('dt', 'status'), item('dd', 'Redis fora do ar', 'off'));
+    }
+  }
+
   atualizarRanking();
+  atualizarStatus();
   setInterval(atualizarRanking, 1000);
+  setInterval(atualizarStatus, 1000);
 </script>
 </body>
 </html>

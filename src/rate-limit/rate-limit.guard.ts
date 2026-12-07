@@ -13,6 +13,8 @@ const LIMITE = 5; // requisições
 const JANELA = 10; // segundos
 
 // Rate limit de janela fixa: INCR conta, EXPIRE zera a contagem depois da janela.
+// Limitação conhecida: na virada da janela dá para fazer até 2x o limite em pouco tempo.
+// A alternativa é a janela deslizante com Sorted Set (ZADD + ZREMRANGEBYSCORE).
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   constructor(@Inject(REDIS) private readonly redis: Redis) {}
@@ -20,7 +22,9 @@ export class RateLimitGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest();
     const res = ctx.switchToHttp().getResponse();
-    const cliente = req.headers['x-usuario'] ?? req.ip;
+    // Na demo o usuário vem do header x-usuario; num sistema real viria do login (token).
+    const header = req.headers['x-usuario'];
+    const cliente = (Array.isArray(header) ? header[0] : header) || req.ip;
     const chave = `ratelimit:${cliente}`;
 
     // MULTI/EXEC: os dois comandos rodam juntos, sem nada no meio.
