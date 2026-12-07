@@ -1,4 +1,4 @@
-# Redis: banco de dados em memória, na prática
+# In-Memory Database com Redis
 
 Projeto da parte prática do seminário **"In-Memory Database (Redis)"**. Uma API em NestJS
 mostra os quatro usos mais comuns do Redis, e um painel ao vivo mostra o que acontece
