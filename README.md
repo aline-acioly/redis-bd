@@ -15,7 +15,7 @@ mostra os quatro usos mais comuns do Redis, e um painel ao vivo mostra o que aco
 Em `http://localhost:3000` fica o painel com os pedidos, o ranking e o quadro "Redis por dentro",
 todos atualizando ao vivo.
 
-Os slides da apresentação estão em [slides/redis-na-pratica.pptx](slides/redis-na-pratica.pptx).
+Os slides da apresentação estão em [slides/seminario-in-memory-databases-redis.pdf](slides/seminario-in-memory-databases-redis.pdf).
 
 ## Por que "em memória" importa
 
